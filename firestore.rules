@@ -1,0 +1,420 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string;
+    }
+
+    function isBootstrapAdmin() {
+      return hasVerifiedEmail() &&
+             request.auth.token.email == 'chandankumarsharma1432@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isBootstrapAdmin()
+      );
+    }
+
+    function isMemberOwner(data) {
+      return isSignedIn() && (
+        (data.memberUid is string && data.memberUid != '' && data.memberUid == request.auth.uid) ||
+        (hasVerifiedEmail() && data.memberEmail is string && data.memberEmail != '' && data.memberEmail == request.auth.token.email)
+      );
+    }
+
+    function isValidAdminDoc(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.defaultMonthlyContribution is int &&
+             data.defaultMonthlyContribution >= 100 &&
+             data.defaultMonthlyContribution <= 1000000 &&
+             data.testModeEnabled is bool &&
+             data.upiMerchantLabel is string &&
+             data.upiMerchantLabel.size() >= 1 &&
+             data.upiMerchantLabel.size() <= 100 &&
+             data.updatedByUid is string &&
+             data.updatedByUid.size() >= 1 &&
+             data.updatedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBcGroup(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.monthlyAmount is int && data.monthlyAmount >= 100 && data.monthlyAmount <= 1000000 &&
+             data.currentCycle is int && data.currentCycle >= 1 && data.currentCycle <= 1000 &&
+             data.activeMemberCount is int && data.activeMemberCount >= 0 && data.activeMemberCount <= 10000 &&
+             data.totalCollected is int && data.totalCollected >= 0 &&
+             data.totalDistributed is int && data.totalDistributed >= 0 &&
+             data.status in ['ACTIVE', 'PAUSED', 'COMPLETED'] &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGroupAccess(data) {
+      return data.memberId is string && isValidId(data.memberId) &&
+             data.memberUid is string && isValidId(data.memberUid) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMemberProfile(data) {
+      return data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 20 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.active is bool &&
+             data.lastCycleReceived is int && data.lastCycleReceived >= 0 && data.lastCycleReceived <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidContribution(data) {
+      return data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 80 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.amount is int && data.amount >= 100 && data.amount <= 1000000 &&
+             data.cycleMonth is int && data.cycleMonth >= 1 && data.cycleMonth <= 12 &&
+             data.cycleYear is int && data.cycleYear >= 2020 && data.cycleYear <= 2100 &&
+             data.paymentMode in ['MANUAL', 'UPI_UTR'] &&
+             data.utrReference is string && data.utrReference.size() <= 64 &&
+             data.remarks is string && data.remarks.size() <= 200 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128 &&
+             data.approvedByUid is string && data.approvedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBcTurn(data) {
+      return data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.cycleNumber is int && data.cycleNumber >= 1 && data.cycleNumber <= 1000 &&
+             data.turnOrder is int && data.turnOrder >= 1 && data.turnOrder <= 10000 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 80 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.scheduledMonth is int && data.scheduledMonth >= 1 && data.scheduledMonth <= 12 &&
+             data.scheduledYear is int && data.scheduledYear >= 2020 && data.scheduledYear <= 2100 &&
+             data.status in ['SCHEDULED', 'APPROVED', 'COMPLETED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBcPayout(data) {
+      return data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.turnId is string && isValidId(data.turnId) &&
+             data.cycleNumber is int && data.cycleNumber >= 1 && data.cycleNumber <= 1000 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 80 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.amount is int && data.amount >= 100 && data.amount <= 100000000 &&
+             data.payoutMonth is int && data.payoutMonth >= 1 && data.payoutMonth <= 12 &&
+             data.payoutYear is int && data.payoutYear >= 2020 && data.payoutYear <= 2100 &&
+             data.approvedByUid is string && data.approvedByUid.size() >= 1 && data.approvedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 80 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.category in ['LOAN', 'EMERGENCY'] &&
+             data.amount is int && data.amount >= 100 && data.amount <= 10000000 &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 250 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.requestedByUid is string && data.requestedByUid.size() >= 1 && data.requestedByUid.size() <= 128 &&
+             data.approvedByUid is string && data.approvedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRepayment(data) {
+      return data.withdrawalId is string && isValidId(data.withdrawalId) &&
+             data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 80 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 120 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 10000000 &&
+             data.paymentMode in ['MANUAL', 'UPI_UTR'] &&
+             data.utrReference is string && data.utrReference.size() <= 64 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128 &&
+             data.approvedByUid is string && data.approvedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Trusted Super Admin Registry
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) &&
+                       ((request.auth.uid == uid && isBootstrapAdmin()) || isAdmin()) &&
+                       incoming().keys().hasAll(['email', 'displayName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['email', 'displayName', 'createdAt']) &&
+                       isValidAdminDoc(incoming());
+      allow update: if isAdmin() && isValidId(uid) &&
+                       isValidAdminDoc(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if false;
+    }
+
+    // 2. Global App Settings
+    match /appSettings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && settingId == 'global';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'global' &&
+                       incoming().keys().hasAll(['defaultMonthlyContribution', 'testModeEnabled', 'upiMerchantLabel', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['defaultMonthlyContribution', 'testModeEnabled', 'upiMerchantLabel', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       isValidAppSettings(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'global' &&
+                       isValidAppSettings(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['defaultMonthlyContribution', 'testModeEnabled', 'upiMerchantLabel', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. BC Groups + Access Subcollection
+    match /bcGroups/{groupId} {
+      allow get: if isSignedIn() && isValidId(groupId) && (
+        isAdmin() ||
+        exists(/databases/$(database)/documents/bcGroups/$(groupId)/access/$(request.auth.uid))
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(groupId) &&
+                       incoming().keys().hasAll(['name', 'description', 'monthlyAmount', 'currentCycle', 'activeMemberCount', 'totalCollected', 'totalDistributed', 'status', 'createdByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'monthlyAmount', 'currentCycle', 'activeMemberCount', 'totalCollected', 'totalDistributed', 'status', 'createdByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidBcGroup(incoming());
+      allow update: if isAdmin() && isValidId(groupId) &&
+                       isValidBcGroup(incoming()) &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'monthlyAmount', 'currentCycle', 'activeMemberCount', 'totalCollected', 'totalDistributed', 'status', 'updatedAt']);
+      allow delete: if false;
+
+      match /access/{uid} {
+        allow get: if isSignedIn() && isValidId(groupId) && isValidId(uid) && (isAdmin() || request.auth.uid == uid);
+        allow list: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow create: if isSignedIn() && isValidId(groupId) && isValidId(uid) &&
+                         exists(/databases/$(database)/documents/bcGroups/$(groupId)) &&
+                         exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                         (isAdmin() || (
+                           request.auth.uid == uid &&
+                           incoming().memberUid == request.auth.uid &&
+                           hasVerifiedEmail() &&
+                           get(/databases/$(database)/documents/members/$(incoming().memberId)).data.memberEmail == request.auth.token.email
+                         )) &&
+                         incoming().keys().hasAll(['memberId', 'memberUid', 'createdAt']) &&
+                         incoming().keys().hasOnly(['memberId', 'memberUid', 'createdAt']) &&
+                         isValidGroupAccess(incoming());
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 4. Member Profiles
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isAdmin() && isValidId(memberId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       incoming().keys().hasAll(['groupId', 'groupName', 'name', 'mobileNumber', 'memberEmail', 'memberUid', 'notes', 'active', 'lastCycleReceived', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['groupId', 'groupName', 'name', 'mobileNumber', 'memberEmail', 'memberUid', 'notes', 'active', 'lastCycleReceived', 'createdAt', 'updatedAt']) &&
+                       isValidMemberProfile(incoming());
+      allow update: if isSignedIn() && isValidId(memberId) && isValidMemberProfile(incoming()) &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['groupName', 'name', 'mobileNumber', 'memberEmail', 'memberUid', 'notes', 'active', 'lastCycleReceived', 'updatedAt'])) ||
+                         (hasVerifiedEmail() &&
+                           existing().memberEmail == request.auth.token.email &&
+                           existing().memberUid == '' &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUid', 'updatedAt']))
+                       );
+      allow delete: if false;
+    }
+
+    // 5. Monthly Contributions (Immutable once APPROVED or REJECTED)
+    match /contributions/{contributionId} {
+      allow get: if isValidId(contributionId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isSignedIn() && isValidId(contributionId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                       incoming().keys().hasAll(['groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'cycleMonth', 'cycleYear', 'paymentMode', 'utrReference', 'remarks', 'status', 'recordedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'cycleMonth', 'cycleYear', 'paymentMode', 'utrReference', 'remarks', 'status', 'recordedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidContribution(incoming()) &&
+                       incoming().recordedByUid == request.auth.uid && (
+                         isAdmin() || (
+                           isMemberOwner(incoming()) &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().status == 'PENDING' &&
+                           incoming().approvedByUid == ''
+                         )
+                       );
+      allow update: if isAdmin() && isValidId(contributionId) &&
+                       existing().status == 'PENDING' &&
+                       isValidContribution(incoming()) &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().approvedByUid == request.auth.uid &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().memberId == existing().memberId &&
+                       incoming().amount == existing().amount &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 6. BC Turn Management (Immutable once COMPLETED)
+    match /bcTurns/{turnId} {
+      allow get: if isValidId(turnId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isAdmin() && isValidId(turnId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                       incoming().keys().hasAll(['groupId', 'groupName', 'cycleNumber', 'turnOrder', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'scheduledMonth', 'scheduledYear', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['groupId', 'groupName', 'cycleNumber', 'turnOrder', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'scheduledMonth', 'scheduledYear', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidBcTurn(incoming());
+      allow update: if isAdmin() && isValidId(turnId) &&
+                       existing().status != 'COMPLETED' &&
+                       isValidBcTurn(incoming()) &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().cycleNumber == existing().cycleNumber &&
+                       incoming().memberId == existing().memberId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['turnOrder', 'scheduledMonth', 'scheduledYear', 'status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 7. BC Payout History (Strictly Append-Only / Immutable)
+    match /bcPayouts/{payoutId} {
+      allow get: if isValidId(payoutId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isAdmin() && isValidId(payoutId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                       exists(/databases/$(database)/documents/bcTurns/$(incoming().turnId)) &&
+                       incoming().keys().hasAll(['groupId', 'groupName', 'turnId', 'cycleNumber', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'payoutMonth', 'payoutYear', 'approvedByUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['groupId', 'groupName', 'turnId', 'cycleNumber', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'payoutMonth', 'payoutYear', 'approvedByUid', 'createdAt']) &&
+                       incoming().approvedByUid == request.auth.uid &&
+                       isValidBcPayout(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 8. Fund Withdrawals (Loans & Emergency Funds, Immutable once APPROVED or REJECTED)
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isSignedIn() && isValidId(withdrawalId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                       incoming().keys().hasAll(['groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'category', 'amount', 'reason', 'status', 'requestedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'category', 'amount', 'reason', 'status', 'requestedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidWithdrawal(incoming()) &&
+                       incoming().requestedByUid == request.auth.uid && (
+                         isAdmin() || (
+                           isMemberOwner(incoming()) &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().status == 'PENDING' &&
+                           incoming().approvedByUid == ''
+                         )
+                       );
+      allow update: if isAdmin() && isValidId(withdrawalId) &&
+                       existing().status == 'PENDING' &&
+                       isValidWithdrawal(incoming()) &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().approvedByUid == request.auth.uid &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().memberId == existing().memberId &&
+                       incoming().amount == existing().amount &&
+                       incoming().category == existing().category &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 9. Principal-Only Repayments (Immutable once APPROVED or REJECTED)
+    match /repayments/{repaymentId} {
+      allow get: if isValidId(repaymentId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(existing());
+      allow create: if isSignedIn() && isValidId(repaymentId) &&
+                       exists(/databases/$(database)/documents/bcGroups/$(incoming().groupId)) &&
+                       exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                       exists(/databases/$(database)/documents/withdrawals/$(incoming().withdrawalId)) &&
+                       incoming().keys().hasAll(['withdrawalId', 'groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'paymentMode', 'utrReference', 'status', 'recordedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['withdrawalId', 'groupId', 'groupName', 'memberId', 'memberName', 'memberUid', 'memberEmail', 'amount', 'paymentMode', 'utrReference', 'status', 'recordedByUid', 'approvedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidRepayment(incoming()) &&
+                       incoming().recordedByUid == request.auth.uid && (
+                         isAdmin() || (
+                           isMemberOwner(incoming()) &&
+                           incoming().memberUid == request.auth.uid &&
+                           incoming().status == 'PENDING' &&
+                           incoming().approvedByUid == ''
+                         )
+                       );
+      allow update: if isAdmin() && isValidId(repaymentId) &&
+                       existing().status == 'PENDING' &&
+                       isValidRepayment(incoming()) &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().approvedByUid == request.auth.uid &&
+                       incoming().withdrawalId == existing().withdrawalId &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().memberId == existing().memberId &&
+                       incoming().amount == existing().amount &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">CFFG Future Fund Group</string>
+    <string name="brand_full_title">CFFG – CREATE FUTURE FUND GROUP</string>
+    <string name="brand_tagline_hi">मिलकर बचत करें, मिलकर भविष्य सँवारें</string>
+    <string name="test_mode_banner">TEST MODE: Real-money UPI is disabled. Manual &amp; UTR reference verification only.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="error_invalid_amount">Please enter a valid amount in Rupees.</string>
+    <string name="error_duplicate_turn">This member has already received a turn in the current cycle.</string>
+    <string name="error_exceeds_principal">Repayment cannot exceed the remaining principal balance.</string>
+</resources>

@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted Super Admin registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified lowercase email address of the admin."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "displayName", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global CFFG configuration including default monthly contribution rate and test mode state.",
+      "type": "object",
+      "properties": {
+        "defaultMonthlyContribution": {
+          "type": "integer",
+          "description": "Default monthly contribution in INR for future payments (default 1000)."
+        },
+        "testModeEnabled": {
+          "type": "boolean",
+          "description": "Indicates real-money transactions are disabled for testing."
+        },
+        "upiMerchantLabel": {
+          "type": "string",
+          "description": "Display label for manual UPI reference instructions."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of admin who last updated settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial settings creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["defaultMonthlyContribution", "testModeEnabled", "upiMerchantLabel", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "BcGroup": {
+      "title": "BcGroup",
+      "description": "A rotational savings BC (Bhishi/Committee) group.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the BC group."
+        },
+        "description": {
+          "type": "string",
+          "description": "Purpose or notes for the BC group."
+        },
+        "monthlyAmount": {
+          "type": "integer",
+          "description": "Fixed monthly contribution per member in INR."
+        },
+        "currentCycle": {
+          "type": "integer",
+          "description": "Current rotation cycle number starting at 1."
+        },
+        "activeMemberCount": {
+          "type": "integer",
+          "description": "Count of active members in this group."
+        },
+        "totalCollected": {
+          "type": "integer",
+          "description": "Cumulative approved contributions collected in INR."
+        },
+        "totalDistributed": {
+          "type": "integer",
+          "description": "Cumulative BC payouts distributed in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PAUSED", "COMPLETED"],
+          "description": "Operational status of the BC group."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Admin UID who created the group."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "description", "monthlyAmount", "currentCycle", "activeMemberCount", "totalCollected", "totalDistributed", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "GroupAccess": {
+      "title": "GroupAccess",
+      "description": "Membership index allowing linked member UIDs to read their BC group metadata.",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "description": "Linked member document ID."
+        },
+        "memberUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the member."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["memberId", "memberUid", "createdAt"]
+    },
+    "MemberProfile": {
+      "title": "MemberProfile",
+      "description": "Member profile and cycle participation record within a BC group.",
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "groupName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mobileNumber": {
+          "type": "string"
+        },
+        "memberEmail": {
+          "type": "string"
+        },
+        "memberUid": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "lastCycleReceived": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["groupId", "groupName", "name", "mobileNumber", "memberEmail", "memberUid", "notes", "active", "lastCycleReceived", "createdAt", "updatedAt"]
+    },
+    "ContributionRecord": {
+      "title": "ContributionRecord",
+      "description": "Immutable monthly contribution record with server timestamp and admin approval state.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "amount": { "type": "integer" },
+        "cycleMonth": { "type": "integer" },
+        "cycleYear": { "type": "integer" },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["MANUAL", "UPI_UTR"]
+        },
+        "utrReference": { "type": "string" },
+        "remarks": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "recordedByUid": { "type": "string" },
+        "approvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupName", "memberId", "memberName", "memberUid", "memberEmail", "amount", "cycleMonth", "cycleYear", "paymentMode", "utrReference", "remarks", "status", "recordedByUid", "approvedByUid", "createdAt", "updatedAt"]
+    },
+    "BcTurn": {
+      "title": "BcTurn",
+      "description": "Ordered BC payout turn assignment within a rotation cycle.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "cycleNumber": { "type": "integer" },
+        "turnOrder": { "type": "integer" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "scheduledMonth": { "type": "integer" },
+        "scheduledYear": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["SCHEDULED", "APPROVED", "COMPLETED"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupName", "cycleNumber", "turnOrder", "memberId", "memberName", "memberUid", "memberEmail", "scheduledMonth", "scheduledYear", "status", "createdAt", "updatedAt"]
+    },
+    "BcPayout": {
+      "title": "BcPayout",
+      "description": "Immutable completed BC payout record.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "turnId": { "type": "string" },
+        "cycleNumber": { "type": "integer" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "amount": { "type": "integer" },
+        "payoutMonth": { "type": "integer" },
+        "payoutYear": { "type": "integer" },
+        "approvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupName", "turnId", "cycleNumber", "memberId", "memberName", "memberUid", "memberEmail", "amount", "payoutMonth", "payoutYear", "approvedByUid", "createdAt"]
+    },
+    "WithdrawalRecord": {
+      "title": "WithdrawalRecord",
+      "description": "Principal-only loan or emergency fund withdrawal record.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["LOAN", "EMERGENCY"]
+        },
+        "amount": { "type": "integer" },
+        "reason": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "requestedByUid": { "type": "string" },
+        "approvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "groupName", "memberId", "memberName", "memberUid", "memberEmail", "category", "amount", "reason", "status", "requestedByUid", "approvedByUid", "createdAt", "updatedAt"]
+    },
+    "RepaymentRecord": {
+      "title": "RepaymentRecord",
+      "description": "Principal-only repayment without interest against an approved withdrawal.",
+      "type": "object",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["MANUAL", "UPI_UTR"]
+        },
+        "utrReference": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "recordedByUid": { "type": "string" },
+        "approvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["withdrawalId", "groupId", "groupName", "memberId", "memberName", "memberUid", "memberEmail", "amount", "paymentMode", "utrReference", "status", "recordedByUid", "approvedByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted Super Admin accounts."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global application settings document (global)."
+    },
+    "/bcGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/BcGroup" },
+      "description": "BC savings groups."
+    },
+    "/bcGroups/{groupId}/access/{uid}": {
+      "schema": { "$ref": "#/entities/GroupAccess" },
+      "description": "Member UID access index for group reads."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberProfile" },
+      "description": "Member profiles scoped by group and user identity."
+    },
+    "/contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/ContributionRecord" },
+      "description": "Immutable monthly contribution ledger."
+    },
+    "/bcTurns/{turnId}": {
+      "schema": { "$ref": "#/entities/BcTurn" },
+      "description": "Cycle turn queue preventing duplicate turns per cycle."
+    },
+    "/bcPayouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/BcPayout" },
+      "description": "Immutable BC payout history."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRecord" },
+      "description": "Loan and emergency fund withdrawal ledger."
+    },
+    "/repayments/{repaymentId}": {
+      "schema": { "$ref": "#/entities/RepaymentRecord" },
+      "description": "Principal-only repayment ledger."
+    }
+  }
+}

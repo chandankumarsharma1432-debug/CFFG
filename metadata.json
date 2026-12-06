@@ -1,0 +1,6 @@
+{
+  "name": "CFFG Future Fund Group",
+  "description": "CFFG – Create Future Fund Group: community savings, rotational BC group management, principal-only withdrawals, and financial reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
